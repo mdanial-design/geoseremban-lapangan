@@ -112,6 +112,33 @@
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
 
+    .btn-portal {
+      background: #0284c7;
+      color: #fff;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-portal:hover { background: #0369a1; }
+
+    .btn-refresh {
+      background: #f1f5f9;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      font-size: 12.5px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-refresh:hover { background: #e2e8f0; }
+
     .btn-sm { padding: 7px 12px; font-size: 12.5px; width: auto; }
     .btn-danger { background: #fee2e2; color: var(--danger); }
     .btn-danger:hover { background: #fecaca; }
@@ -224,17 +251,20 @@
     }
 
     .topbar {
-      height: 56px;
+      min-height: 56px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 20px;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 18px;
       flex-shrink: 0;
     }
 
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .menu-toggle {
       display: none;
@@ -246,17 +276,7 @@
       cursor: pointer;
     }
 
-    .topbar-title { font-size: 16px; font-weight: 700; color: var(--text-main); }
-
-    .secure-tag {
-      font-size: 11.5px;
-      background: #ecfdf5;
-      color: #047857;
-      border: 1px solid #a7f3d0;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-weight: 600;
-    }
+    .topbar-title { font-size: 15.5px; font-weight: 700; color: var(--text-main); }
 
     /* Paparan Survey123 Terbenam (Embedded) di dalam halaman */
     #viewer-container {
@@ -285,12 +305,34 @@
       color: var(--text-muted);
     }
 
-    .welcome-placeholder h3 { color: var(--text-main); font-size: 20px; margin-bottom: 8px; }
+    .welcome-card {
+      background: var(--surface);
+      padding: 28px 32px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      max-width: 520px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    }
+
+    .welcome-card h3 { color: var(--text-main); font-size: 19px; margin-bottom: 10px; }
+    .welcome-card p { font-size: 13.5px; line-height: 1.55; margin-bottom: 18px; }
+
+    .step-guide {
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: var(--text-main);
+      margin-bottom: 18px;
+    }
+    .step-guide li { margin-left: 18px; margin-bottom: 6px; }
 
     .loader-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.88);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -486,14 +528,30 @@
           <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
           <span class="topbar-title" id="current-page-title">Selamat Datang</span>
         </div>
-        <span class="secure-tag">🔒 Sambungan Terlindung</span>
+        <div class="topbar-right">
+          <button class="btn-portal" onclick="openArcGisLogin()" title="Buka tetingkap pengesahan ArcGIS Enterprise MBS">
+            🔑 Log Masuk Portal ArcGIS
+          </button>
+          <button id="reload-frame-btn" class="btn-refresh hidden" onclick="reloadCurrentModule()" title="Muat semula borang selepas log masuk Portal ArcGIS">
+            🔄 Muat Semula Borang
+          </button>
+        </div>
       </header>
 
       <!-- Paparan Survey123 terus di dalam halaman -->
       <div id="viewer-container">
         <div id="welcome-box" class="welcome-placeholder">
-          <h3>Selamat Datang ke Modul Lapangan GeoSeremban</h3>
-          <p>Sila pilih mana-mana modul di menu sebelah kiri untuk memulakan pengumpulan data lapangan.</p>
+          <div class="welcome-card">
+            <h3>Selamat Datang ke Modul Lapangan GeoSeremban</h3>
+            <p>Untuk memastikan borang Survey123 dapat dipaparkan tanpa ralat capaian, sila ikuti 2 langkah ringkas berikut:</p>
+            <ol class="step-guide">
+              <li>Klik butang <strong>🔑 Log Masuk Portal ArcGIS</strong> untuk mengesahkan ID ArcGIS MBS anda.</li>
+              <li>Selepas berjaya log masuk, pilih mana-mana modul di menu sebelah kiri (atau tekan <strong>🔄 Muat Semula Borang</strong>).</li>
+            </ol>
+            <button class="btn btn-portal" style="padding: 10px 18px; font-size: 13.5px;" onclick="openArcGisLogin()">
+              🔑 Buka Tetingkap Log Masuk Portal ArcGIS
+            </button>
+          </div>
         </div>
 
         <div id="frame-loader" class="loader-overlay hidden">
@@ -585,10 +643,31 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyGM2WVe_xFHuYOeBhczq4KdwLECvY9FZgfewyWRxyTyu0jOpYEGPID223M0Nr8aI07/exec';
+    const ARCGIS_PORTAL_LOGIN_URL = 'https://geoseremban.mbs.gov.my/portal/home/signin.html';
 
     let currentUser = null;
     let cachedUsers = [];
+    let activeModule = null;
 
+    // ---------------- TETINGKAP LOG MASUK ARCGIS PORTAL ----------------
+    function openArcGisLogin() {
+      const width = 520;
+      const height = 650;
+      const left = (window.screen.width - width) / 2;
+      const top = (window.screen.height - height) / 2;
+
+      const popup = window.open(
+        ARCGIS_PORTAL_LOGIN_URL,
+        'ArcGISPortalLogin',
+        `width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`
+      );
+
+      if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+        alert('Pop-up disekat oleh pelayar anda. Sila benarkan pop-up untuk laman ini supaya tetingkap log masuk Portal ArcGIS dapat dibuka.');
+      }
+    }
+
+    // ---------------- API HELPER ----------------
     async function callApi(payload) {
       const response = await fetch(API_URL, {
         method: 'POST',
@@ -598,6 +677,7 @@
       return await response.json();
     }
 
+    // ---------------- LOGIN & LOGOUT SISTEM ----------------
     async function handleLogin(e) {
       e.preventDefault();
       const username = document.getElementById('username').value.trim();
@@ -634,7 +714,7 @@
       } catch (err) {
         btn.disabled = false;
         btn.textContent = 'Log Masuk';
-        errBox.textContent = 'Ralat sambungan pelayan. Sila pastikan Web App ditetapkan kepada "Anyone".';
+        errBox.textContent = 'Ralat sambungan pelayan. Sila cuba lagi.';
         errBox.classList.remove('hidden');
       }
     }
@@ -642,8 +722,10 @@
     function handleLogout() {
       currentUser = null;
       cachedUsers = [];
+      activeModule = null;
       document.getElementById('survey-frame').src = 'about:blank';
       document.getElementById('survey-frame').classList.add('hidden');
+      document.getElementById('reload-frame-btn').classList.add('hidden');
       document.getElementById('welcome-box').classList.remove('hidden');
       document.getElementById('admin-container').classList.add('hidden');
       document.getElementById('viewer-container').classList.remove('hidden');
@@ -668,15 +750,18 @@
       document.getElementById('sidebar').classList.toggle('open');
     }
 
+    // ---------------- MUAT MODUL SURVEY123 ----------------
     async function loadModule(moduleKey, title, btnEl) {
       clearActiveNav();
       if (btnEl) btnEl.classList.add('active');
       document.getElementById('sidebar').classList.remove('open');
 
+      activeModule = { key: moduleKey, title: title };
       document.getElementById('current-page-title').textContent = title;
       document.getElementById('admin-container').classList.add('hidden');
       document.getElementById('viewer-container').classList.remove('hidden');
       document.getElementById('welcome-box').classList.add('hidden');
+      document.getElementById('reload-frame-btn').classList.remove('hidden');
 
       const loader = document.getElementById('frame-loader');
       const iframe = document.getElementById('survey-frame');
@@ -691,11 +776,11 @@
         });
 
         if (res.success) {
-          iframe.onload = function() {
+          iframe.src = res.url;
+          setTimeout(() => {
             loader.classList.add('hidden');
             iframe.classList.remove('hidden');
-          };
-          iframe.src = res.url;
+          }, 1200);
         } else {
           loader.classList.add('hidden');
           alert(res.message);
@@ -706,12 +791,20 @@
       }
     }
 
+    function reloadCurrentModule() {
+      if (activeModule) {
+        loadModule(activeModule.key, activeModule.title, null);
+      }
+    }
+
+    // ---------------- ADMIN PANEL ----------------
     function openAdminPage(btnEl) {
       clearActiveNav();
       if (btnEl) btnEl.classList.add('active');
       document.getElementById('sidebar').classList.remove('open');
 
       document.getElementById('current-page-title').textContent = 'Pengurusan Pengguna (Admin)';
+      document.getElementById('reload-frame-btn').classList.add('hidden');
       document.getElementById('viewer-container').classList.add('hidden');
       document.getElementById('admin-container').classList.remove('hidden');
 
