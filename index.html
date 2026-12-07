@@ -278,20 +278,30 @@
 
     .topbar-title { font-size: 15.5px; font-weight: 700; color: var(--text-main); }
 
-    /* Paparan Survey123 Terbenam (Embedded) di dalam halaman */
+    /* Official Survey123 Embed Container */
     #viewer-container {
       flex: 1;
       position: relative;
       width: 100%;
       height: 100%;
+      overflow-y: auto;
       background: #e2e8f0;
     }
 
-    #survey-frame {
+    .embed-container {
+      position: relative;
       width: 100%;
       height: 100%;
-      border: none;
-      display: block;
+      min-height: 100%;
+    }
+
+    .embed-container iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
     }
 
     .welcome-placeholder {
@@ -316,18 +326,6 @@
 
     .welcome-card h3 { color: var(--text-main); font-size: 19px; margin-bottom: 10px; }
     .welcome-card p { font-size: 13.5px; line-height: 1.55; margin-bottom: 18px; }
-
-    .step-guide {
-      text-align: left;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
-      font-size: 13px;
-      color: var(--text-main);
-      margin-bottom: 18px;
-    }
-    .step-guide li { margin-left: 18px; margin-bottom: 6px; }
 
     .loader-overlay {
       position: absolute;
@@ -532,25 +530,18 @@
           <button class="btn-portal" onclick="openArcGisLogin()" title="Buka tetingkap pengesahan ArcGIS Enterprise MBS">
             🔑 Log Masuk Portal ArcGIS
           </button>
-          <button id="reload-frame-btn" class="btn-refresh hidden" onclick="reloadCurrentModule()" title="Muat semula borang selepas log masuk Portal ArcGIS">
+          <button id="reload-frame-btn" class="btn-refresh hidden" onclick="reloadCurrentModule()">
             🔄 Muat Semula Borang
           </button>
         </div>
       </header>
 
-      <!-- Paparan Survey123 terus di dalam halaman -->
+      <!-- Official Survey123 Embed Container -->
       <div id="viewer-container">
         <div id="welcome-box" class="welcome-placeholder">
           <div class="welcome-card">
             <h3>Selamat Datang ke Modul Lapangan GeoSeremban</h3>
-            <p>Untuk memastikan borang Survey123 dapat dipaparkan tanpa ralat capaian, sila ikuti 2 langkah ringkas berikut:</p>
-            <ol class="step-guide">
-              <li>Klik butang <strong>🔑 Log Masuk Portal ArcGIS</strong> untuk mengesahkan ID ArcGIS MBS anda.</li>
-              <li>Selepas berjaya log masuk, pilih mana-mana modul di menu sebelah kiri (atau tekan <strong>🔄 Muat Semula Borang</strong>).</li>
-            </ol>
-            <button class="btn btn-portal" style="padding: 10px 18px; font-size: 13.5px;" onclick="openArcGisLogin()">
-              🔑 Buka Tetingkap Log Masuk Portal ArcGIS
-            </button>
+            <p>Sila pilih mana-mana modul di menu sebelah kiri untuk memulakan pengumpulan data lapangan.</p>
           </div>
         </div>
 
@@ -559,7 +550,17 @@
           <span>Memuatkan borang Survey123...</span>
         </div>
 
-        <iframe id="survey-frame" class="hidden" allow="geolocation *; camera *; microphone *"></iframe>
+        <div id="embed-wrapper" class="embed-container hidden">
+          <iframe
+            id="survey-frame"
+            name="survey123webform"
+            frameborder="0"
+            marginheight="0"
+            marginwidth="0"
+            title="Modul Lapangan GeoSeremban Survey123"
+            allow="geolocation https://survey123.arcgis.com; camera https://survey123.arcgis.com; microphone https://survey123.arcgis.com; local-network-access; local-network; loopback-network">
+          </iframe>
+        </div>
       </div>
 
       <div id="admin-container" class="hidden">
@@ -649,25 +650,31 @@
     let cachedUsers = [];
     let activeModule = null;
 
-    // ---------------- TETINGKAP LOG MASUK ARCGIS PORTAL ----------------
+    // Official Survey123 Embed Listener
+    window.addEventListener("message", e => {
+      if (e.data) {
+        try {
+          var t = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+          if (["survey123:webform:formLoaded", "survey123:onFormLoaded"].includes(t.event)) {
+            document.getElementById('frame-loader').classList.add('hidden');
+            document.getElementById('embed-wrapper').classList.remove('hidden');
+          }
+        } catch (err) {}
+      }
+    });
+
     function openArcGisLogin() {
       const width = 520;
       const height = 650;
       const left = (window.screen.width - width) / 2;
       const top = (window.screen.height - height) / 2;
-
-      const popup = window.open(
+      window.open(
         ARCGIS_PORTAL_LOGIN_URL,
         'ArcGISPortalLogin',
         `width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`
       );
-
-      if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-        alert('Pop-up disekat oleh pelayar anda. Sila benarkan pop-up untuk laman ini supaya tetingkap log masuk Portal ArcGIS dapat dibuka.');
-      }
     }
 
-    // ---------------- API HELPER ----------------
     async function callApi(payload) {
       const response = await fetch(API_URL, {
         method: 'POST',
@@ -677,7 +684,6 @@
       return await response.json();
     }
 
-    // ---------------- LOGIN & LOGOUT SISTEM ----------------
     async function handleLogin(e) {
       e.preventDefault();
       const username = document.getElementById('username').value.trim();
@@ -724,7 +730,7 @@
       cachedUsers = [];
       activeModule = null;
       document.getElementById('survey-frame').src = 'about:blank';
-      document.getElementById('survey-frame').classList.add('hidden');
+      document.getElementById('embed-wrapper').classList.add('hidden');
       document.getElementById('reload-frame-btn').classList.add('hidden');
       document.getElementById('welcome-box').classList.remove('hidden');
       document.getElementById('admin-container').classList.add('hidden');
@@ -750,7 +756,6 @@
       document.getElementById('sidebar').classList.toggle('open');
     }
 
-    // ---------------- MUAT MODUL SURVEY123 ----------------
     async function loadModule(moduleKey, title, btnEl) {
       clearActiveNav();
       if (btnEl) btnEl.classList.add('active');
@@ -764,9 +769,11 @@
       document.getElementById('reload-frame-btn').classList.remove('hidden');
 
       const loader = document.getElementById('frame-loader');
+      const wrapper = document.getElementById('embed-wrapper');
       const iframe = document.getElementById('survey-frame');
+
       loader.classList.remove('hidden');
-      iframe.classList.add('hidden');
+      wrapper.classList.add('hidden');
 
       try {
         const res = await callApi({
@@ -776,10 +783,11 @@
         });
 
         if (res.success) {
+          iframe.title = title;
           iframe.src = res.url;
           setTimeout(() => {
             loader.classList.add('hidden');
-            iframe.classList.remove('hidden');
+            wrapper.classList.remove('hidden');
           }, 1200);
         } else {
           loader.classList.add('hidden');
@@ -797,7 +805,6 @@
       }
     }
 
-    // ---------------- ADMIN PANEL ----------------
     function openAdminPage(btnEl) {
       clearActiveNav();
       if (btnEl) btnEl.classList.add('active');
